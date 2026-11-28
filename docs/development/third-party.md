@@ -794,7 +794,9 @@ npx classintra-devkit install <name> --source local   # 走一遍真实安装链
 # site / service / plugin / theme 直接生成在本地市场源（默认 <项目根>/../market，MARKET_LOCAL_DIR 可覆盖）
 node scripts/create.mjs app <name> [--label 显示名] [--with-backend]
 
-# 本地源开发循环：改代码 → 管理端市场 → 更新（重装）→ 前端硬刷新（/market-static 为 no-cache 直出）
+# 本地源开发循环：改代码 → 管理端市场 → 更新（重装）→ 前端硬刷新
+#（/market-static 走 public, max-age=0 + stale-while-revalidate=86400 可校验缓存，
+#  条目入口带 ?v=<version>；assetUrl() 静态资源建议自带版本参数避免拿到旧副本）
 node scripts/build-app.js <name> --watch   # lint + 直出检查，文件变化自动重跑
 node scripts/diag.js market <name>         # 装前预检（与安装时同一校验器 + 文件完整性 + 路由冲突）
 node scripts/diag.js compat <name>         # Chrome 80 兼容 lint（语法 + CSS）

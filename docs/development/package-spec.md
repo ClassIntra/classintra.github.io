@@ -81,9 +81,11 @@ window.ClassIntraMarket.define({
 });
 ```
 
-`context` 五命名空间：`ui`（预制 DOM 片段）、`data`（api/realtime/storage——存储强制
-`ci:app:<name>:` 前缀）、`system`（user/theme/router/toast/modal/eventBus）、`app`
-（name/version/manifest/config/log/onDestroy）、`compat`（chromeVersion/isX5/has）。
+`context` 七命名空间：`ui`（预制 DOM 片段）、`data`（api/realtime/storage——存储强制
+`ci:app:<name>:` 前缀）、`system`（user/theme/router/toast/modal/eventBus）、`device`
+（info/filePicker/camera/recordAudio/recordVideo/vibrate/network/screen）、`theme`
+（current/getToken/subscribe）、`app`（name/version/manifest/config/log/onDestroy）、
+`compat`（chromeVersion/isX5/has）。
 全部签名见 [SDK 参考 § 运行时 context](/development/sdk#运行时-context)。
 
 ### 3.2 悬浮层（overlay.js）

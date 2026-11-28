@@ -45,7 +45,8 @@ outline: [2, 3]
 
 ::: warning 主题令牌在 iframe 内不可见
 宿主注入的 `--ci-*` CSS 变量隔着 iframe 拿不到。要跟随主题请用下面的 CI 适配器读令牌数据，
-或升级到微前端形态。
+或升级到微前端形态。宿主会在 iframe 首帧到达后主动推送一次 `{id, tokens}`，
+所以只订阅 `CI.onTheme` 的页面也不会闪默认色；仍建议先调一次 `CI.theme()` 做兜底。
 :::
 
 **CI 适配器（推荐加上）**：index.html 里加一行 `<script src="/ci-adapter.js"></script>`，即可：

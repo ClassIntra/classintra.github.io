@@ -145,8 +145,8 @@ COHORT=25
 | `MARKET_SOURCES` | string | （空） | 自定义市场源。JSON 数组 `[{"id","label","base"}]`，或简写 `id\|label\|base` 逗号分隔 |
 | `MARKET_LOCAL_DIR` | string | `<项目根>/../market` | 内置 `local` 源指向的目录 |
 | `MARKET_MAX_FILES` | number | `300` | 单应用文件数上限 |
-| `MARKET_MAX_FILE_MB` | number | `60` | 单文件大小上限（MB） |
-| `MARKET_MAX_TOTAL_MB` | number | `80` | 单应用总大小上限（MB） |
+| `MARKET_MAX_FILE_MB` | number | `110` | 单文件大小上限（MB）；为围棋随包自带的 98MB KataGo 主模型放宽 |
+| `MARKET_MAX_TOTAL_MB` | number | `160` | 单应用总大小上限（MB）；引擎 + 模型自包含约 129MB |
 | `MARKET_RESTRICTED_CAPABILITIES` | string | （空） | 逗号分隔的能力名，声明即拒装（如 `device.camera,data.http`） |
 | `MARKET_SIGNING_PUBLIC_KEY` | string | （空） | ed25519 公钥（PEM 文本或文件路径），启用后官方源目录必须验签 |
 
