@@ -162,7 +162,7 @@ pnpm build
 
 `pnpm build` 流程：
 
-1. 执行 `client/scripts/prebuild.js` —— 自动递增 `server/version.json` 的 PATCH 版本号，写入 `buildHash` 与 `buildTime`
+1. 执行 `client/scripts/prebuild.js` —— 读取 `server/version.json`，写入 `buildHash` 与 `buildTime`。**PATCH 不再自动递增**；升版本唯一入口是 `node scripts/version.js`（MAJOR/MINOR 手动、PATCH 由脚本管理），详见 [版本管理](/development/version-management)。`version.json` 随仓库分发，全新 clone 不存在时回退到 `package.json` 的 `2.0.0`，不会报 1.0.0
 2. 在 `client/` 目录执行 `vite build`
 3. 产物输出到 `client/dist/`，由 `server/src/app.js` 直接读取并托管
 

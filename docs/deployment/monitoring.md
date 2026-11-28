@@ -479,7 +479,11 @@ tar -czf /backup/classintra-full-$(date +%Y%m%d).tar.gz \
   server/config/pre-records.json \
   server/.env \
   server/keys/ \
+  server/version.json \
+  market-apps/ \
   Resources/
+# 注意：server/database/ 里的 .db 必须用 VACUUM INTO 取一致快照，
+# 不要直接 tar 活动中的 .db + -wal（见「运维手册 docs/ops.md」）。
 
 # 仅资源
 rsync -avz --delete Resources/ /backup/resources/

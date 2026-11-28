@@ -359,7 +359,8 @@ ClassIntra 配置加载顺序（后者覆盖前者）：
 - **dotenv 项**（市场上限、能力闸、验签、`CI_LOG_POLL`）：`pm2 restart classintra-server` 即可。
 - **ecosystem 注入项**（端口/JWT/天气/Tailscale/Syncthing/隧道）：必须 `pm2 startOrReload ecosystem.config.js --only <app> --update-env`，普通 restart 不重读 `env`。
 - **Helmet/iframe 策略**是代码级（非 env）：随后端代码发布，需重新部署后端，不涉及前端构建。
-- **前端产物**（含实验性功能下发脚本）：先 `pnpm build`，再重启服务端 + 硬刷新（`Ctrl+F5`）。
+- **纯前端产物改动**（UI/样式/组件）：只需 `pnpm build` + 浏览器硬刷新（`Ctrl+F5`），Express 每次动态读取 `index.html` 引用的新 chunk，**无需重启 PM2**。
+- **实验性功能下发脚本改动**（`server/src/app.js` / `app-https.js` 注入 `window.__CI_EXPERIMENTAL__`）：必须重启服务端 + 硬刷新，否则注入值不更新。
 - **仅改实验性功能开关值**：管理员在管控中心操作，存 `system_settings`，WS 即时同步，无需重启或刷新。
 :::
 
