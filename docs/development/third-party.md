@@ -353,6 +353,10 @@ context.app.onDestroy(function () {
 | `context.ui` | 预制 DOM 片段工厂：`button` / `card` / `list` / `badge` / `segmented` / `toggle` / `searchBar` / `emptyState` / `spinner` / `toast` / `sectionTitle` / `toolbar` / `navbar` / `sheet` / `el` |
 | `context.compat` | `chromeVersion` / `isX5` / `isBelowBaseline`、`has('flex-gap')` 等能力探测——按探测结果降级而非按 UA 猜 |
 
+::: tip 更细的方法签名看这里
+`data.request` 与 `SdkRequestError`、`data.storage` / `data.store` 的隔离与配额、房间订阅、`ui.hostNavbar` 三选一导航、`ui.input/progress/skeleton/avatar/banner`、`device` 图像压缩与网络/尺寸订阅、`system.shareCard` 应用卡片，见 [SDK 参考 — 进阶方法速查](./sdk)。
+:::
+
 ::: tip 这五项现在是真实现，不是能力目录里的空声明
 `notify` / `clipboard` / `share` / `filePicker` / `camera` 在早期版本只有声明没有实现，
 照着 SDK 文档写会拿到 `undefined`。自 2026-10 起全部落地：

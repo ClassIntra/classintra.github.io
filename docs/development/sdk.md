@@ -1017,6 +1017,99 @@ router.post('/items', auth.requireAuth, function(req, res) {
 module.exports = router;
 ```
 
+## 进阶方法速查（宿主 1.8.0+）
+
+> 以下方法都来自 `devkit/SDK.md` 与 `types/sdk.d.ts`。用 `context.host.supports('method.name')`（或 `typeof context.xxx.method === 'function'`）探测旧宿主，不支持时给出降级路径。
+
+### `data.request` 与统一错误
+
+新代码推荐 `context.data.request({ url, method, data, params, timeout, signal })`：成功直接解包 `{ code: 200, data }`，失败返回 `SdkRequestError`。URL 相对 `/api`，**不要**重复写 `/api`；`timeout: 0` 关闭默认 10 秒超时。
+
+| 字段 | 说明 |
+|---|---|
+| `code` | 服务端 `error_code` 优先，否则 SDK 稳定错误码 |
+| `status` | HTTP/业务状态码，无响应为 0 |
+| `message` | 可直接展示给用户的说明 |
+| `details` | 服务端业务错误数据，缺省 null |
+| `retryable` | 临时故障提示；**不会自动重试**，也不代表写操作可安全重发 |
+| `retryAfterMs` | 服务端 `Retry-After` 对应毫秒，未知为 null |
+
+常见码：`SDK_NETWORK_ERROR` / `SDK_TIMEOUT` / `SDK_HTTP_ERROR` / `SDK_INVALID_RESPONSE` / `SDK_CANCELLED` / `SDK_DISPOSED` / `SDK_ACCOUNT_CHANGED` / `SDK_UNAVAILABLE`；参数类错误为 `SDK_INVALID_URL` / `SDK_INVALID_METHOD` / `SDK_INVALID_OPTIONS`。
+
+请求在应用销毁或 signal 取消时立即 reject；底层支持 AbortController 会真正中止传输，否则丢弃迟到响应。切换账号后旧请求结果不会交给新账号。**取消请求不能撤销已完成的写入**，重复提交要靠后端幂等。
+
+```js
+context.data.request({ url: '/notes-demo/items', timeout: 8000 })
+  .then(function (data) { context.app.log('条目', data.items); })
+  .catch(function (error) {
+    if (error.code === 'SDK_CANCELLED' || error.code === 'SDK_DISPOSED') return;
+    context.app.warn('读取失败，请保留内容并提供重试入口', error.message);
+  });
+```
+
+### 存储：缓存与用户私有数据
+
+- `data.storage` 是本机缓存，键带 `ci:app:<name>:` 前缀，**不自动按账号隔离**；敏感草稿改用 `data.store` 或在键里带账号 ID。`set()` 返回 `false` 表示保存失败。
+- `data.store` 按应用 + 当前用户存服务端数据，要求已安装、启用、已登录。`get()` 仅在键不存在时返回 `null`；未安装、停用、配额和网络错误会 reject，不能当空态。
+- `keys()` → `{ key, updatedAt }[]`，`all()` → 键值对象；默认每应用每人 **500 键 / 单值 64KB / 50 文件 / 单文件 5MB**。
+- `getBlobUrl()` 返回当前 context 拥有的 object URL，用 `releaseBlobUrl(url)` 释放；销毁时宿主兜底，迟到响应会被拒绝。
+- UI 要先等 `store.set()` 成功再显示「已保存」；reject 时保留输入。卸载后账户数据是否保留取决于宿主清理策略与应用 `cleanup.js`，**不能用重装代替备份**。
+
+### 实时与生命周期补充
+
+`data.realtime.subscribe(event, handler)` 收全局事件；`data.channels` 管房间事件，房间名自动补为 `app:<name>:<room>`。订阅返回退订函数，`join()` 后才能 `publish()`；连接恢复或重启后要重新 join。房间名限 1–40 位字母、数字与 `_ . : -`。
+
+`onDestroy/onPause/onResume/onShare` 都返回注销函数。`onPause` 对应页面进入后台，**不保证**同页路由切换触发；最终释放靠 `onDestroy`。`onShare()` 收到 `{ title, text, url, from }`，退订后不再回调。`system.share()` 返回实际 channel：`share/app/clipboard/none/cancelled`，取消不能显示成功。
+
+### 导航三选一（`manifest.layout.navbar`）
+
+| 取值 | 宿主行为 | 应用要做的事 |
+|---|---|---|
+| `provided`（缺省） | 显示宿主导航栏（返回 + 标题） | 只填内容；需要标题/状态/动作时用 `ui.hostNavbar` |
+| `custom` | 隐藏宿主导航栏 | 自绘 `ui.navbar()`，返回按钮自己接 `system.goDesktop()` |
+| `none` | 完全不显示导航栏 | 全屏沉浸，必须自行提供可见的返回/退出入口 |
+
+`ui.hostNavbar` 仅在 `provided` 下生效，`setTitle/setStatus/setActions` 返回布尔值；可用 `ui.hostNavbar.isAvailable()` 判断。卸载时宿主自动清理注入内容。`custom`/`none` 下应用加载失败时，宿主错误页仍有「返回桌面」兜底。
+
+`app.assetUrl('frontend/images/my icon.png')` 生成包内资源地址并编码文件名，拒绝外部 URL 与目录穿越；资源必须进入最终包。
+
+### 表单、反馈与图像组件（1.8.0+）
+
+| 方法 | 要点 |
+|---|---|
+| `ui.input` | `value()` / `focus()`；`type` 支持 text/password/number/email/tel，`multiline` 切 textarea |
+| `ui.progress` | 不传 `value`（或 NaN）为不确定动画；`update({ value })` 推进 |
+| `ui.skeleton` | `{ lines, title }` 加载骨架 |
+| `ui.avatar` | 无 `src` 或加载失败时按名字稳定取色回退首字块 |
+| `ui.banner` | 变体 `info/success/warning/danger`，可带一个动作按钮 |
+
+图片上传标准链路：`device.imageInfo(file)` 预检 → `device.compressImage(file, { maxWidth: 1280, quality: 0.8 })` 压缩 → `data.store.uploadBlob(key, blob)` 上传。`compressImage` 永不放大；PNG 源缺省保持 PNG，其余缺省 JPEG，可指定 `mimeType: 'image/webp'`；解码失败 reject，不支持时原样返回。
+
+`device.onResize(handler)` / `device.onNetworkChange(handler)` 返回退订函数并随 context 自动清理；`device.keepAwake()` 返回 `{ release() }`，不支持时 resolve `null`，切后台后需回前台重新申请。`system.fullscreen.enter()` 必须在用户手势里调用，返回 `Promise<boolean>`，被拒时 `false` 而非 reject。
+
+### 应用卡片：分享到聊天/社区
+
+`context.system.shareCard()` 按应用名自动取图标/名称/路由渲染卡片，不需要为每个应用改聊天或社区代码：
+
+```js
+context.system.shareCard({
+  title: '房间码 ' + roomCode,      // 必填，≤80 字
+  subtitle: '林晞 邀请你加入对局',   // 可选，≤120 字
+  badge: '对局邀请',                // 可选角标，≤24 字
+  actionLabel: '加入对局',          // 可选动作文案，≤16 字
+  params: { roomCode: roomCode }   // 点击时拼到应用路由：/my-app?roomCode=...
+});
+```
+
+- 默认 `target: 'chat'`：用户选会话后发出卡片；`target: 'community'`：打开发帖框并预填卡片标记。
+- `app` 由宿主固定为当前应用；`action`（可选）必须是本应用路由下的站内路径，否则 reject。
+- 接收方未安装/停用该应用时卡片仍展示但不可点击。
+- 底层是 `msg_type: 'app_card'` + JSON content；历史 `gomoku_invite/chess_invite/weiqi_invite` 兼容，但新应用不要新增自定义消息类型。
+
+### 能力探测与降级
+
+`context.compat.has(feature)` 只做特性探测；`capabilities` 是披露清单，**不是沙箱**，同页面代码仍可直接访问浏览器接口。相机/麦克风/通知/剪贴板读取经 SDK 会先走宿主授权，再受浏览器权限限制；授权期间切换账号会中止操作。请用专用测试账号与测试宿主开发。
+
 ## 下一步
 
 - [第三方应用开发](./third-party) - 完整应用开发流程与兼容红线
