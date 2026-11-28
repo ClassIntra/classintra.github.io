@@ -503,6 +503,8 @@ engine.setTheme('material-you-dark');
 
 10 张壁纸由系统使用者提供，均位于 `/resources/public/wallpaper/`，文件名保留原始下载名；版权与授权由提供者确认，登记在主仓 `NOTICE.md`。旧 ID（`aurora` / `seashore` / `forest` / `dunes`）仍映射到对应图片，已保存的用户选择不会回到渐变。
 
+设置页「个性化 → 壁纸」的三个分类互不重复：「内置」来自本地预设、不依赖接口，接口失败也能显示；「静态」只列部署方自行放入的自定义图片（服务端 `/api/assets/wallpapers` 会过滤掉上述内置文件）；「动态」为视频壁纸。
+
 ### 反馈与微交互
 
 - **不绘制焦点轮廓**：鼠标、触摸与键盘都不画 focus ring；焦点行为（Tab、程序 focus、弹层焦点圈禁）本身不变。
