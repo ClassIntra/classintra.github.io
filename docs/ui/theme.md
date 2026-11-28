@@ -489,12 +489,12 @@ engine.setTheme('material-you-dark');
 
 | ID | 名称 | 资源 |
 |----|------|------|
-| `aurora` | 极光夜（新用户默认） | `/resources/public/wallpaper/aurora-night.png` |
-| `seashore` | 海面 | `/resources/public/wallpaper/ocean-dawn.png` |
-| `forest` | 晨雾林 | `/resources/public/wallpaper/misty-forest.png` |
-| `dunes` | 沙丘 | `/resources/public/wallpaper/dune-gold.png` |
+| `aurora` | 极光夜（新用户默认） | `/resources/public/wallpaper/unsplash-aurora.jpg` |
+| `seashore` | 海面 | `/resources/public/wallpaper/unsplash-ocean.jpg` |
+| `forest` | 森林湖泊 | `/resources/public/wallpaper/unsplash-forest.jpg` |
+| `dunes` | 纪念碑谷 | `/resources/public/wallpaper/unsplash-dunes.jpg` |
 
-四张壁纸由本项目用 SVG 程序化绘制后栅格化生成，无第三方照片、字体或品牌素材，版权归属清晰（登记见主仓 `NOTICE.md`）。老壁纸 ID（`default` / `ocean` / `sky` / `night` / `dawn` / `arctic`）仍可解析，已保存的用户选择不受影响。
+四张壁纸来自 Unsplash 免费授权照片（可免费商用、无需强制署名），逐张来源登记在主仓 `NOTICE.md`。老壁纸 ID（`default` / `ocean` / `sky` / `night` / `dawn` / `arctic`）仍可解析，已保存的用户选择不受影响。
 
 ### 反馈与微交互
 
