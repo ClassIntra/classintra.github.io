@@ -489,12 +489,18 @@ engine.setTheme('material-you-dark');
 
 | ID | 名称 | 资源 |
 |----|------|------|
-| `aurora` | 极光夜（新用户默认） | `/resources/public/wallpaper/unsplash-aurora.jpg` |
-| `seashore` | 海面 | `/resources/public/wallpaper/unsplash-ocean.jpg` |
-| `forest` | 森林湖泊 | `/resources/public/wallpaper/unsplash-forest.jpg` |
-| `dunes` | 纪念碑谷 | `/resources/public/wallpaper/unsplash-dunes.jpg` |
+| `default` | 晨雾湖（默认） | `jplenio-sunset-7449868_1920.jpg` |
+| `ice` | 蓝冰 | `htoh-ice-2381291_1920.jpg` |
+| `water` | 水波 | `couleur-water-3710420_1920.jpg` |
+| `blossom` | 春樱 | `smiling_vivian-spring-2322682_1920.jpg` |
+| `clouds` | 云海 | `photo-graphe-sky-3294543_1920.jpg` |
+| `stars` | 星轨 | `ptnorbert-star-trails-2234343_1920.jpg` |
+| `flame` | 火焰花 | `roshan_bhatia-flowers-7382926_1920.jpg` |
+| `nighttree` | 夜树 | `bessi-tree-736882_1920.jpg` |
+| `mountain` | 秋山 | `florianhoellmueller-mountains-4950252_1920.jpg` |
+| `fog` | 雾山 | `elg21-fog-4436636.jpg` |
 
-四张壁纸来自 Unsplash 免费授权照片（可免费商用、无需强制署名），逐张来源登记在主仓 `NOTICE.md`。老壁纸 ID（`default` / `ocean` / `sky` / `night` / `dawn` / `arctic`）仍可解析，已保存的用户选择不受影响。
+10 张壁纸由系统使用者提供，均位于 `/resources/public/wallpaper/`，文件名保留原始下载名；版权与授权由提供者确认，登记在主仓 `NOTICE.md`。旧 ID（`aurora` / `seashore` / `forest` / `dunes`）仍映射到对应图片，已保存的用户选择不会回到渐变。
 
 ### 反馈与微交互
 
