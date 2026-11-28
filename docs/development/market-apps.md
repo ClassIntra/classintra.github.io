@@ -51,8 +51,8 @@ catalog 读取接口（`GET /api/market/catalog`）自 **v1.3.0 起需要登录*
 | 限制 | 默认值 | 部署端覆盖环境变量 |
 |---|---|---|
 | 单应用文件数 | 300 | `MARKET_MAX_FILES` |
-| 单文件大小 | 60MB | `MARKET_MAX_FILE_MB` |
-| 单应用总大小 | 80MB | `MARKET_MAX_TOTAL_MB` |
+| 单文件大小 | 110MB | `MARKET_MAX_FILE_MB` |
+| 单应用总大小 | 160MB | `MARKET_MAX_TOTAL_MB` |
 
 扩展名走白名单（Web 资源 + 多语言源码与工程文件，如 `.py` / `.go` / `.rs` 等，供独立端口服务形态携带任意语言实现）——**`.vue` 不在白名单内**（市场应用不参与构建）。
 

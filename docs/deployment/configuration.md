@@ -8,7 +8,10 @@ description: ClassIntra 全部环境变量参考，按基础配置、认证、�
 ClassIntra 通过 `server/.env` 文件配置全部运行参数。本页面列出所有环境变量，按功能分类，便于查阅与排查。
 
 ::: tip 加载机制
-环境变量由 `server/src/config/index.js` 在服务启动时读取，PM2 模式下由 `ecosystem.config.js` 自动注入。修改后需重启服务（`pm2 restart classintra-server`）生效。
+环境变量由 `server/src/config/index.js` 在服务启动时读取。PM2 模式下分两类，改法不同：
+
+- **dotenv 读取项**（市场上限、能力闸、验签、`CI_LOG_POLL` 等）：`pm2 restart classintra-server` 即可。
+- **ecosystem 注入项**（`PORT` / `WS_PORT` / `JWT_*` / `QWEATHER_*` / `TAILSCALE_*` / `SYNCTHING_*` / 隧道端口）：`pm2 restart` **不会重读** `env`，必须 `pm2 startOrReload ecosystem.config.js --only <app> --update-env`。
 :::
 
 ## 基础配置
@@ -316,6 +319,48 @@ ClassIntra 配置加载顺序（后者覆盖前者）：
 
 ::: tip 调试当前生效值
 访问 `GET /api/system/health` 可查看运行中的部分配置（端口、版本）。完整配置需登录后访问管理后台查看。
+:::
+
+## 2.0.0 新增与调整
+
+::: tip 权威源
+`server/.env.example` 是配置项的权威清单，每个键都有用途、默认值与「留空行为」说明。本页是查阅版；两者不一致时以示例文件为准。
+:::
+
+### 市场生态
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `MARKET_APPS_DIR` | `<server>/../market-apps` | 已安装应用落盘目录 |
+| `MARKET_THEMES_DIR` | `<server>/../market-themes` | 已安装主题落盘目录 |
+| `MARKET_MAX_FILES` | `300` | 单应用文件数上限 |
+| `MARKET_MAX_FILE_MB` | `110` | 单文件大小上限（MB）；为围棋随包自带的 98MB KataGo 主模型放宽，调低会导致装不上 |
+| `MARKET_MAX_TOTAL_MB` | `160` | 单应用总量上限（MB）；引擎+模型自包含约 129MB |
+| `MARKET_SIGNING_PUBLIC_KEY` | （空） | 验签公钥，配置后官方源必须验签；未配置仅用于本地/受信内网源 |
+| `MARKET_RESTRICTED_CAPABILITIES` | （空） | 逗号分隔的能力名，声明即拒装 |
+| `MARKET_PURGE_APP_DATA_ON_UNINSTALL` | `0` | 卸载时是否清除服务端 KV/文件 |
+| `MARKET_PROXY_ALL` / `MARKET_PROXY_PORT` | （空） | HTTPS 入口代拉 http 市场源，常规部署无需设置 |
+| `WS_MIRROR_MODE` | （默认开启） | HTTPS 镜像实例把 WS 流量镜像到 10001 |
+
+### 运行时与经济参数
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `NODE_ENV` | `production` | 运行环境 |
+| `CI_LOG_POLL` | `0` | 高频轮询 2xx 不逐条写日志；排障时设 `1` |
+| `AUTH_CACHE_TTL_MS` | `5000` | 用户身份缓存毫秒数，`0` 关闭 |
+| `XUEYUAN_*` | 见 `.env.example` | 汇率/津贴/充值/赠金与系统银行、贷款全套参数，均有代码默认值 |
+| `LEDGER_REQUIRE_IDEMPOTENCY_KEY` | （空） | 设为 `1` 启用账本严格幂等模式 |
+| `WEB_PROXY_AUTOSTART` / `WEB_PROXY_PORT` | `0` / `9005` | 云端浏览插件；端口占用自动顺延 |
+| `WEIQI_KATAGO_DIR` | （空） | 覆盖围棋随包自带的 KataGo 引擎与模型目录 |
+| `CHESS_ENGINE_*` | （空） | 象棋引擎目录/可执行文件/权重；`CHESS_ENGINE_DISABLE=1` 强制用内置 AI |
+
+::: warning 改动后如何生效
+- **dotenv 项**（市场上限、能力闸、验签、`CI_LOG_POLL`）：`pm2 restart classintra-server` 即可。
+- **ecosystem 注入项**（端口/JWT/天气/Tailscale/Syncthing/隧道）：必须 `pm2 startOrReload ecosystem.config.js --only <app> --update-env`，普通 restart 不重读 `env`。
+- **Helmet/iframe 策略**是代码级（非 env）：随后端代码发布，需重新部署后端，不涉及前端构建。
+- **前端产物**（含实验性功能下发脚本）：先 `pnpm build`，再重启服务端 + 硬刷新（`Ctrl+F5`）。
+- **仅改实验性功能开关值**：管理员在管控中心操作，存 `system_settings`，WS 即时同步，无需重启或刷新。
 :::
 
 ## 下一步

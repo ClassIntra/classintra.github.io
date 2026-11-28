@@ -239,7 +239,7 @@ pm2 startup
 |------|------|---------|
 | `classintra-server` | 主服务：HTTP 9001、WS 10001、Relay 10011 | 需要 |
 | `classintra-https` | HTTPS 9443（`src/app-https.js`，`WS_MIRROR_MODE=true` 的 9001 镜像实例，不监听 WS/Relay） | 需要 |
-| `tunnel-gateway` | 隧道网关 10111 | 不需要 |
+| `tunnel-gateway` | 隧道网关 10121（10111 曾被 CSB_CoreService 占用；端口在 `ecosystem.config.js` 固定，改需同步 `frpc.ini` 的 `local_port`） | 不需要 |
 | `chmlfrp-frpc` | CHMLFRP 内网穿透 frpc 客户端 | 不需要 |
 | `pcagent` | noVNC 设备远程代理（Python） | 不需要 |
 

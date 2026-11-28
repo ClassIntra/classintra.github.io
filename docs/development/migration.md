@@ -178,8 +178,9 @@ node scripts/market-sign.mjs              # ed25519 签名（部署端验签时�
 
 ### 大型项目
 
-- **文件数/体积上限可调**：默认 300 文件 / 单文件 60MB / 总 80MB，部署端环境变量
-  `MARKET_MAX_FILES` / `MARKET_MAX_FILE_MB` / `MARKET_MAX_TOTAL_MB` 按需放宽
+- **文件数/体积上限可调**：默认 300 文件 / 单文件 110MB / 总 160MB（为围棋随包自带的
+  KataGo 主模型放宽），部署端环境变量 `MARKET_MAX_FILES` / `MARKET_MAX_FILE_MB` /
+  `MARKET_MAX_TOTAL_MB` 按需调整；调低会导致自带模型的应用装不上
 - **monorepo / 前后端拆包**：一个项目可拆成多个市场包（前端站一个、后端插件一个、
   主题一个），各自独立版本与启停——比塞一个巨包更好管理
 - **前端 chunk/图片多**：构建时合并小资源（vite 的 assetsInlineLimit 调大）可显著压文件数
