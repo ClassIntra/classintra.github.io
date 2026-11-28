@@ -489,7 +489,8 @@ engine.setTheme('material-you-dark');
 
 | ID | 名称 | 资源 |
 |----|------|------|
-| `default` | 晨雾湖（默认） | `jplenio-sunset-7449868_1920.jpg` |
+| `default` | 夜树（默认） | `bessi-tree-736882_1920.jpg` |
+| `sunset` | 晨雾湖 | `jplenio-sunset-7449868_1920.jpg` |
 | `ice` | 蓝冰 | `htoh-ice-2381291_1920.jpg` |
 | `water` | 水波 | `couleur-water-3710420_1920.jpg` |
 | `blossom` | 春樱 | `smiling_vivian-spring-2322682_1920.jpg` |
