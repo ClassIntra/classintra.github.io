@@ -517,7 +517,7 @@ engine.setTheme('material-you-dark');
 
 ## 实验性功能（默认关闭）
 
-「设置 → 个性化 → 实验性功能」提供 5 个开关，**默认全部关闭**：
+由管理员在「管控中心 → 应用管控 → 实验性功能」配置 5 个开关，**默认全部关闭**，对全班用户统一生效（普通用户设置页无此入口）：
 
 | 开关 | 关闭时的表现 |
 |---|---|
@@ -527,7 +527,7 @@ engine.setTheme('material-you-dark');
 | 红包皮肤 | 红包一律经典红；聊天隐藏「换封」，钱包装扮页显示说明 |
 | 个人资料皮肤 | 主页不套用装扮令牌，跟随当前主题 |
 
-开关状态保存在浏览器 `localStorage` 的 `ci:experimental-features`，皮肤与动画数据均保留，重新开启后恢复。部署方可以在页面初始化脚本中设置 `window.__CI_EXPERIMENTAL__ = { packetSkin: false, ... }` 强制覆盖用户选择（界面会标注「部署方管理」并禁用开关），适合机房/班级统一策略。
+开关持久化在服务端 `system_settings` 表（`experimental_features` 键），管理接口为 `GET/PUT /api/admin/experimental-features`（需 `manage_app_control` 权限）。下发有两条路径：服务端在返回 SPA HTML 时注入 `window.__CI_EXPERIMENTAL__`（登录页等未登录场景也生效，且早于前端模块求值）；管理员改动后通过 WS `experimental_features_changed` 广播，在线客户端即时同步。用户已装备的皮肤数据保留，重新开启后恢复。
 
 ## 相关文档
 
