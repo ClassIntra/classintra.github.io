@@ -56,6 +56,7 @@ export default defineConfig({
 
     nav: [
       { text: '首页', link: '/' },
+      { text: '2.0 发布说明', link: '/releases/2.0.0' },
       {
         text: '快速开始',
         items: [
@@ -82,7 +83,7 @@ export default defineConfig({
         text: '应用开发',
         items: [
           { text: '简介', link: '/development/' },
-          { text: '第一个应用：从零到上架', link: '/development/first-app' },
+          { text: '第一个应用：独立开发与测试安装', link: '/development/first-app' },
           { text: '第三方应用开发', link: '/development/third-party' },
           { text: '存量项目迁入指南', link: '/development/migration' },
           { text: '小组件开发', link: '/development/widgets' },
@@ -92,6 +93,7 @@ export default defineConfig({
           { text: '学元体系与账本', link: '/development/economy' },
           { text: 'Chrome 80 兼容', link: '/development/chrome-80-compat' },
           { text: '调试技巧', link: '/development/debugging' },
+          { text: '真实使用验收清单', link: '/development/acceptance-checklist' },
         ]
       },
       {
@@ -142,6 +144,13 @@ export default defineConfig({
 
     sidebar: [
       {
+        text: '版本发布',
+        collapsed: false,
+        items: [
+          { text: '2.0.0 发布说明', link: '/releases/2.0.0' },
+        ]
+      },
+      {
         text: '快速开始',
         collapsed: false,
         items: [
@@ -170,7 +179,7 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: '简介', link: '/development/' },
-          { text: '第一个应用：从零到上架', link: '/development/first-app' },
+          { text: '第一个应用：独立开发与测试安装', link: '/development/first-app' },
           { text: '第三方应用开发', link: '/development/third-party' },
           { text: '存量项目迁入指南', link: '/development/migration' },
           { text: '小组件开发', link: '/development/widgets' },
@@ -180,6 +189,7 @@ export default defineConfig({
           { text: '学元体系与账本', link: '/development/economy' },
           { text: 'Chrome 80 兼容', link: '/development/chrome-80-compat' },
           { text: '调试技巧', link: '/development/debugging' },
+          { text: '真实使用验收清单', link: '/development/acceptance-checklist' },
         ]
       },
       {

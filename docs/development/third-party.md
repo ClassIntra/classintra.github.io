@@ -17,7 +17,7 @@ ClassIntra 的应用接入有**两条路线**，先明确你属于哪一条，�
 | 适用 | ClassIntra 核心功能 | 外部开发者分发 |
 
 ::: warning 两条路线的 manifest 校验器不共用
-市场应用走 `client/src/core/market-registry.js` 的独立校验，**不经过** `shared/src/manifest-schema.js`。
+市场应用安装走 `server/src/core/market-service.js` 的独立校验，客户端注册表负责装载已安装应用。
 给市场 manifest 新增字段，必须同步改 `_validateMarketManifest()`，否则字段被静默丢弃。
 :::
 
@@ -58,16 +58,15 @@ ClassIntra 的应用接入有**两条路线**，先明确你属于哪一条，�
 已有独立项目迁入的手把手步骤见 [存量项目迁入指南](/development/migration)。
 
 ::: tip 用脚手架生成，别手写
-统一脚手架入口覆盖全部形态：
+外部作者使用独立 devkit，无需先克隆主仓：
 
 ```bash
-node scripts/create.mjs app my-app --label "我的应用" --with-backend   # 微前端应用
-node scripts/create.mjs site my-app        # 静态站（存量前端项目迁入）
-node scripts/create.mjs service my-svc     # 独立端口服务（--lang python 可选）
+classintra-devkit create app my-app --label 我的应用 --dir ./work
+classintra-devkit create site my-site --dir ./work
+classintra-devkit create service my-svc --dir ./work
 ```
 
-生成的模板已预置 ES5 语法、`--ci-*` 令牌消费与 `onDestroy` 回收契约，开箱即可通过审查（0 错误 0 警告）。
-比从零手写少踩三类最常见的坑。详见 [CLI 工具 § 应用脚手架](./cli#应用脚手架)。
+模板预置保守脚本风格、令牌消费和清理契约。生成后仍需 `classintra-devkit check ./work/my-app --json` 与测试安装。主仓贡献者的脚手架另见 [CLI 工具](./cli)。
 :::
 
 ---
@@ -99,9 +98,11 @@ my-app/
 
 市场应用的 `entry.js` **不经过 Vite 构建**，因此拿不到 `@vitejs/plugin-legacy` 的语法降级，也拿不到 PostCSS 的 `-webkit-` 前缀与 flex-gap polyfill。
 
-目标设备是 Android 9 平板 + 腾讯 X5/TBS（Chromium 89）以及 Chrome 80 非 X5 内核。**必须**遵守：
+目标设备包括 Android 9 平板、腾讯 X5/TBS 和 Chrome 80。不要仅凭 UA 假定 X5 内核版本，使用特性探测和真实设备验收。
 
-### 禁用语法（Chrome 80 无法解析，直接白屏）
+### 直出脚本的保守编码约定
+
+以下包含项目约定和实际浏览器限制。采用 ES5 风格有助于维护直出脚本，但不能据此声称 `const`、箭头函数、可选链等语法在 Chrome 80 中全部无法解析。检查工具按项目规则给出诊断；运行时 API 与 CSS 支持需另行验证。
 
 | 禁用 | 替代 |
 |---|---|
@@ -370,7 +371,7 @@ context.app.onDestroy(function () {
 :::
 
 ::: tip `context.ui.*` 返回的是 DOM 片段而非 Vue 组件
-因为第三方不过构建，拿不到 `@vue/compiler`。UI 能力返回原生元素，你直接 `appendChild` 即可。这保证了零构建步骤。
+常用工厂返回 `{ root, update, destroy }`，使用 `container.appendChild(fragment.root)` 挂载，并在 `onDestroy` 中调用片段的 `destroy`。`sheet` 另有 `open/close`，`el` 直接返回节点。调用 `ui.toast({ text })` 也必须将 `.root` 插入页面才能显示。
 :::
 
 ::: info 向后兼容层
@@ -385,13 +386,14 @@ context 顶层还挂着一组 v1 旧字段（`context.realtime` / `context.route
 
 ```javascript
 // 正确：storage 自动加 ci:app:my-app: 前缀
-context.data.storage.setItem('settings', JSON.stringify(cfg));
+context.data.storage.set('settings', cfg);
 
 // 错误：裸写 localStorage 会污染宿主与其他应用，且卸载时清不到
 localStorage.setItem('settings', JSON.stringify(cfg));
 ```
 
 运行时会在卸载时清理你的命名空间。用别的前缀，数据会残留。
+`storage.set` 返回 boolean，失败不能提示为成功；本地命名空间也不自动按账号隔离。用户草稿应使用 `data.store`，或显式在缓存键中加入账号 ID。
 
 ---
 
@@ -426,7 +428,7 @@ window.ClassIntraMarket.define({
 
 - 应用处于**已安装且启用**状态时，宿主在**任意页面**加载 overlay.js 并挂载到 `document.body` 下的全屏容器（`position:fixed; inset:0; pointer-events:none; z-index:9400`——低于超能岛 10000 / 模态 10001 / Toast 99997 / 锁屏 99999，不遮挡页面其余交互）
 - 应用根元素**必须自带 `pointer-events:auto`** 才能接收点击
-- 注册方式与 entry.js 同构：`window.ClassIntraMarket.defineOverlay({ name, mount, unmount })`；`mount(container, context)` 同样拿到五大命名空间 context
+- 注册方式与 entry.js 同构：`window.ClassIntraMarket.defineOverlay({ name, mount, unmount })`；`mount(container, context)` 同样拿到七个命名空间 context
 - 挂载/摘除/更新由宿主随市场清单自动同步（安装、卸载、启停、版本更新），**应用不要自己操纵 container 的存在性**
 - 悬浮层应尊重性能与场景：`document.hidden` 时停帧；锁屏会自然盖住它
 - 用户没「激活」你的悬浮功能时，`mount` 里可以什么都不渲染——零足迹是美德
@@ -457,7 +459,7 @@ context.app.onDestroy(function () { removeEventListener('resize', onResize); });
 
 ### eventBus 订阅自动归属
 
-`context.system.eventBus` 的订阅被强制归属 `market:<name>`。即使你忘了退订，context 销毁时也会按归属**整批退订**——但这是兜底，不是许可，仍请显式退订。
+总线订阅归属到各自的 context。页面、小组件和悬浮层即便应用名相同，也各自回收；关闭页面不会批量移除另一个 context 的订阅。显式退订可提前结束面板等短生命周期资源。
 
 ### 运行时审计（开发期辅助）
 
@@ -647,7 +649,7 @@ module.exports = router;
 推荐在文件顶部集中声明核心路径：
 
 ```javascript
-var CORE = '../../../../server/src';
+var CORE = '../../../server/src';
 var auth = require(CORE + '/middleware/auth');
 ```
 
@@ -779,7 +781,9 @@ adjustments: []        # { date, as_day, weeks, note }
 # 方式 A（推荐，外部开发者）：独立工具链，不需要克隆主仓
 npx classintra-devkit create app <name> [--label 显示名] [--with-backend]
 npx classintra-devkit check .            # manifest + Chrome 80 + 资源回收
+npx classintra-devkit preview . --watch  # 真实宿主免安装预览（宿主需开 CLASSINTRA_DEV_PREVIEW=1）
 npx classintra-devkit pack . --write <market>/index.json
+npx classintra-devkit install <name> --source local   # 走一遍真实安装链路（--update / --uninstall 同理）
 
 # 方式 B（平台维护者）：在主仓内开发
 # 微前端应用骨架默认生成在主仓 market-apps/<name>/（--dir 可换位置）；
@@ -797,17 +801,27 @@ node scripts/market-lifecycle-probe.mjs    # 生命周期回归探针（需本�
 `classintra-devkit` 是零依赖的独立包，生成物与主仓脚手架同契约（ES5、令牌、`onDestroy`、`cleanup.js`），
 `pack` 产出的 `files`/`hashes` 与安装期校验完全一致。详见 [Devkit 工具链](#devkit-工具链)。
 
+上线前的人工验收（真机 Chrome 80/X5、弱网、共享账号、独立作者从零试用）逐项打勾：见 [真实使用验收清单](./acceptance-checklist)。
+
 调试工具一览：浏览器控制台 `window.__ciDiagnostics()`（内核/市场状态一站式输出）、管理员打开 `/dev/runtime`（运行时检查器）、服务端日志 `[proc:<name>]` 前缀（独立进程输出）。更多手段见 [调试技巧](./debugging)。
 
 ### Devkit 工具链
 
-外部开发者不必克隆主仓。`classintra-devkit` 提供三个命令：
+外部开发者不必克隆主仓。独立 devkit 提供创建、检查、打包与 SDK 资料导出：
 
 | 命令 | 作用 |
 |---|---|
 | `create app\|site\|service\|plugin\|theme` | 生成开箱即过体检的最小包 |
 | `check [dir]` | manifest + Chrome 80 语法 + 危险 API + 资源回收 + 包体限制；`--json` 可接 CI |
+| `preview [dir] --watch` | 把本地包免安装挂进真实宿主：与安装同一套校验器与热挂载管线，不落盘、不写数据库、重启即清。改前端刷新即生效，`--watch` 后端变更自动重挂。宿主须开 `CLASSINTRA_DEV_PREVIEW=1`；凭据 `--token` 或 `--secret` + `--user` |
+| `install <name> --source local` | 从本地市场源走真实安装链路（下载校验/原子落盘/回滚）；`--update`、`--uninstall` 同入口 |
 | `pack [dir] --write index.json` | 生成文件清单与逐文件 sha256，直接合并进市场目录（保留截图/更新日志） |
+| `sdk types --write sdk.d.ts` | 导出权威前端类型，保护已有作者文件 |
+| `sdk docs --write SDK.md` | 导出完整指南，方便离线阅读和误删后恢复 |
+
+类型入口为 `classintra-devkit/sdk` 和 `classintra-devkit/backend`；后者描述宿主插件 SDK。类型不会提供运行时代码。`pack --write --json` 只输出一个 JSON 对象，损坏的现有索引会保留并报错。
+
+`data.request<T>()` 是新增的可选请求入口，成功返回解包业务值，错误统一包含 `code/status/message/retryable/retryAfterMs/details`，支持超时、调用方取消与应用销毁。旧 `get/post/put/patch/delete` 保留 axios 响应。签名、旧宿主降级和示例见 [SDK 参考](./sdk)。
 
 它拦的正是「装不上」和「装上白屏」两类问题，因此可以直接当发布前的 CI 门禁。
 
@@ -917,7 +931,7 @@ context.device.recordAudio({ maxDuration: 60 }).then(function (rec) {
   return context.data.store.uploadBlob('homework.webm', rec.blob);
 }).catch(function (err) {
   // 用户拒绝 / 没有麦克风 / 浏览器不支持 → 给出可操作提示，别静默失败
-  context.ui.toast({ text: err.message, variant: 'error' });
+  context.app.warn('录音失败，请保留当前内容并提供重试入口', err.message);
 });
 ```
 
@@ -1157,21 +1171,40 @@ window.ClassIntraMarket.define({
     btn.textContent = '加一';
     root.appendChild(btn);
 
-    var count = 0;
+    var count = Number(context.data.storage.get('count', 0)) || 0;
+    value.textContent = String(count);
+    var active = true;
+    var busy = false;
+    var feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+    root.appendChild(feedback);
 
     function onClick() {
+      if (busy || !active) return;
+      if (!context.data.storage.set('count', count + 1)) {
+        feedback.textContent = '本地保存失败，请检查存储空间';
+        return;
+      }
       count += 1;
       value.textContent = String(count);
-      context.data.storage.setItem('count', String(count));
+      busy = true;
+      btn.disabled = true;
 
-      context.data.post('/api/my-app/incr', { delta: 1 })
+      context.data.post('/my-app/incr', { delta: 1 })
         .then(function (res) {
-          if (res && res.code === 200) {
-            context.ui.toast('已同步');
-          }
+          if (!active) return;
+          var body = res && res.data;
+          if (!body || body.code !== 200 || !body.data || typeof body.data.count !== 'number') throw new Error('无法确认同步结果');
+          count = body.data.count;
+          value.textContent = String(count);
+          feedback.textContent = context.data.storage.set('count', count) ? '已同步' : '云端已同步，本地缓存保存失败';
         })
         .catch(function () {
-          context.ui.toast('已离线保存');
+          if (active) feedback.textContent = '本地已保存，云端同步失败；请检查网络';
+        })
+        .then(function () {
+          busy = false;
+          if (active) btn.disabled = false;
         });
     }
 
@@ -1179,15 +1212,17 @@ window.ClassIntraMarket.define({
     container.appendChild(root);
 
     /* 实时事件 */
-    var stop = context.data.realtime.subscribe('my-app.updated', function (payload) {
+    var stop = context.data.realtime ? context.data.realtime.subscribe('my-app.updated', function (payload) {
+      if (!active || !payload || typeof payload.count !== 'number') return;
       count = payload.count;
       value.textContent = String(count);
-    });
+    }) : function () {};
 
     /* 回收契约：逆序执行 */
     context.app.onDestroy(function () { stop(); });
     context.app.onDestroy(function () { btn.removeEventListener('click', onClick); });
     context.app.onDestroy(function () {
+      active = false;
       root.parentNode && root.parentNode.removeChild(root);
     });
   },
@@ -1248,19 +1283,13 @@ var router = express.Router();
 var auth = require('../../../server/src/middleware/auth');
 var db = require('../../../server/src/utils/db');
 
+db.exec('CREATE TABLE IF NOT EXISTS my_counts (user_id TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)');
+
 router.post('/incr', auth.requireAuth, function (req, res) {
   var user = req.user.user_id;
-  var cur = db.prepare('SELECT count FROM my_counts WHERE user_id = ?').get(user);
-
-  var next = (cur ? cur.count : 0) + 1;
-
-  if (cur) {
-    db.prepare('UPDATE my_counts SET count = ? WHERE user_id = ?').run(next, user);
-  } else {
-    db.prepare('INSERT INTO my_counts (user_id, count) VALUES (?, ?)').run(user, next);
-  }
-
-  res.json({ code: 200, data: { count: next } });
+  db.prepare('INSERT INTO my_counts (user_id, count) VALUES (?, 1) ON CONFLICT(user_id) DO UPDATE SET count = count + 1').run(user);
+  var current = db.prepare('SELECT count FROM my_counts WHERE user_id = ?').get(user);
+  res.json({ code: 200, data: { count: current.count } });
 });
 
 module.exports = router;

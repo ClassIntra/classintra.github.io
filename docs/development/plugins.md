@@ -9,6 +9,18 @@ description: ClassIntra 插件开发指南，覆盖 plugins 目录结构、manif
 
 源码位置：插件源码维护在 [market 仓库](https://github.com/ClassIntra/market) 的 `plugins/` 目录；运行时部署到班级服务器的 `plugins/` 目录（该目录不属于主仓库，仅作为运行时加载点）。相关集成代码位于 `client/src/integrations/`、`server/src/integrations/`。
 
+## 外部作者快速开始
+
+```bash
+classintra-devkit create plugin my-bridge --dir ./work
+classintra-devkit check ./work/my-bridge --json
+classintra-devkit pack ./work/my-bridge --write ./market/index.json --json
+```
+
+这组命令不需要克隆主仓，也不执行插件后端。最终文件需按 `plugins/my-bridge/` 摆进测试源，在专用测试宿主完成路由、鉴权、启停和卸载验收。
+
+后端类型通过 `import type { BackendErrors, BackendRelay, TicketStore } from 'classintra-devkit/backend'` 获取。它只提供声明；运行时的错误、短时票据和媒体中转实现仍来自宿主 `plugins/_sdk/backend/`。票据 `verify` 不消费票据，不能按单次使用令牌设计业务。
+
 ## 安装与卸载（插件市场）
 
 插件通过内置**插件市场**分发。管理员在市场页一键安装 / 卸载，**无需重启服务器**——后端路由由热挂载调度器即时接管。
@@ -137,8 +149,8 @@ plugins/my-bridge/
 | `type` | string | 是 | 固定为 `plugin` |
 | `category` | string | 否 | 建议为 `hidden`（不在桌面显示图标） |
 | `canDisable` | boolean | 否 | 联动基础插件建议 `false`（不允许禁用） |
-| `backend` | object | 否 | 后端路由挂载，同应用 |
-| `integration` | object | 是 | 联动集成配置，插件的核心字段 |
+| `backend` | object | 是 | 市场插件必须声明 mountPath 与 entry |
+| `integration` | object | 否 | 桥接插件按需声明；普通后端插件不必配置 postMessage |
 
 ### `integration` 字段
 
@@ -294,7 +306,7 @@ client/src/integrations/campusbili-bridge-client.js
 // plugins/my-bridge/backend/routes.js
 var express = require('express');
 var router = express.Router();
-var auth = require('../../server/src/middleware/auth');
+var auth = require('../../../server/src/middleware/auth');
 
 // 验证联动会话有效性（iframe 内 fetch 携带注入的 token）
 router.get('/session', auth.requireAuth, function(req, res) {
@@ -308,12 +320,12 @@ module.exports = router;
 ```
 
 ::: tip 相对路径
-插件位于仓库根 `plugins/`，引用 server 模块的相对路径为 `../../server/src/...`（应用是 `../../../server/src/...`）。
+本例文件位于 `plugins/my-bridge/backend/routes.js`，引用宿主模块需要 `../../../server/src/...`；市场应用的 `market-apps/<name>/backend/` 也向上三级。按实际运行时文件位置解析，不能只看应用目录名。
 :::
 
 ## 验证清单
 
-- ✅ `manifest.json` 通过校验：`type: plugin`、`integration` 完整
+- ✅ `manifest.json` 通过校验：`type: plugin`、`backend` 完整；桥接插件另查 integration
 - ✅ 后端启动日志显示路由挂载：`挂载应用路由: my-bridge -> /api/my-bridge`
 - ✅ iframe 引入 bridge.js 后能完成 HELLO → WELCOME → READY 握手
 - ✅ 非白名单通道消息被拒绝并告警

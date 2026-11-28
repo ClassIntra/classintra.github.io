@@ -4,7 +4,7 @@ layout: home
 hero:
   name: ClassIntra
   text: 校园内网 WebOS
-  tagline: 校园内网 WebOS 平台 · 类 iOS 设计 · 横屏平板优化
+  tagline: 校园内网 WebOS 平台 · 类 iOS 设计 · 横屏平板优化 · v2.0 全新升级
   actions:
     - theme: brand
       text: 🚀 10 分钟部署
@@ -30,7 +30,7 @@ features:
     linkText: 基本使用 →
   - icon: 💬
     title: 即时通讯
-    details: 公共聊天、班级群聊（自动建群）、私聊、表情、消息撤回、群公告，基于 WebSocket 实时通信。
+    details: 公共聊天、班级群聊（管理员/审批/禁言/群昵称/多公告回执）、私聊、@ 提及、表情回应、撤回与已读，基于 WebSocket 实时通信。
     link: /concepts/websocket
     linkText: WebSocket 通信 →
   - icon: 👤
@@ -58,6 +58,11 @@ features:
     details: 内嵌网页浏览 + 服务端无头渲染的兼容模式，Chrome 80 / X5 等老内核平板也能打开网页。
     link: /quick-start/basic-usage
     linkText: 基本使用 →
+  - icon: 🔗
+    title: 跨班协作
+    details: 跨班转账与红包（账本两阶段结算）、跨班公告、消息中继与延迟择优；班与班之间像同班一样协作。
+    link: /releases/2.0.0
+    linkText: 2.0 发布说明 →
   - icon: ⚙️
     title: 管理后台
     details: 用户管理、广播通知、班干委任、应用管控（远程启用/禁用桌面应用）、操作日志。
@@ -74,6 +79,7 @@ features:
 
 | 板块 | 描述 | 链接 |
 |------|------|------|
+| 🎉 2.0 发布说明 | 新能力、升级注意事项与发布前验证结果 | [进入](/releases/2.0.0) |
 | 🚀 10 分钟部署 | 零基础保姆级部署：装、初始化、让全班平板连上（含 Ops 图形界面方式） | [进入](/deployment/beginner) |
 | 🧰 运维控制台 | ClassIntraOps 桌面工具：下载、图形界面完成部署与日常运维（测试版） | [进入](/ops/) |
 | 🧑‍💻 写第一个应用 | 第三方开发者教程：从脚手架到发布上架 | [进入](/development/first-app) |
@@ -102,7 +108,8 @@ ClassIntra 为班级教室场景而生 —— 一台服务器 + 一台平板 = �
 - **横屏平板优化**：专为 960×600 横屏平板设计，触控优先，最小触摸区域 44px
 - **类 iOS 设计**：自研 `ios/` 组件库，启动台、Dock 栏、超能岛通知中心
 - **完整班级生态**：聊天、社区、云盘、音乐、课表、日历、天气、计算器等十余个内置应用，覆盖班级日常
-- **跨班级联动**：WebSocket 中继实现多班级公共聊天室实时同步（支持 Tailscale 组网）
+- **跨班级联动**：WebSocket 中继实现消息/公告实时同步，跨班支付与红包两阶段结算，局域网与 Tailscale 双地址按实测延迟择优
+- **细节体验**：@ 高亮与键盘选人、toast 生命周期进度、收藏心跳、撤回轻文案、原创自然场景壁纸；全站不绘制焦点轮廓，触控目标 ≥44px
 - **应用管控**：管理员/班干可远程启用或禁用桌面上的每个应用
 - **Chrome 80 兼容**：通过 `@vitejs/plugin-legacy` 适配老旧教育终端
 - **深色/浅色主题**：跟随系统自动切换或手动选择

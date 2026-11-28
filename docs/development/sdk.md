@@ -5,7 +5,7 @@ description: ClassIntra SDK 参考文档。含市场应用运行时 context.* AP
 
 # SDK 参考
 
-本页面列出 ClassIntra 的全部公开 API。按读者分两部分：
+本页按读者区分市场应用运行时接口与平台内部接口。准确签名以独立 devkit 的声明和目标宿主版本为准：
 
 - **市场应用运行时 API（`context.*`）** —— 第三方开发者主要用这一部分，见 [运行时 context](#运行时-context)。
 - **前端核心 API** —— 官方内置应用使用（`getServiceRegistry()` 等），见 [前端核心 API](#前端核心-api)。
@@ -16,7 +16,7 @@ description: ClassIntra SDK 参考文档。含市场应用运行时 context.* AP
 
 ## 运行时 context
 
-市场应用的 `mount(container, context)` 第二个参数是 `context`。它按能力域分层，与 manifest 的 `capabilities` 字段一一对应。
+市场应用的 `mount(container, context)` 第二个参数是 `context`，包含 `ui/data/system/device/theme/app/compat` 七个命名空间。manifest 的 `capabilities` 用于披露用途，不是对同页面代码的访问拦截。
 
 ```javascript
 window.ClassIntraMarket.define({
@@ -26,43 +26,53 @@ window.ClassIntraMarket.define({
 });
 ```
 
-::: warning 全部返回原生 DOM，不返回 Vue 组件
-第三方不过 Vite 构建，拿不到 `@vue/compiler`。`context.ui.*` 返回的是 `HTMLElement`，直接 `appendChild`。这保证了零构建步骤。
+::: warning UI 工厂返回片段对象
+`context.ui.button/card/list/toast` 等返回 `{ root, update, destroy }`，挂载时使用 `container.appendChild(fragment.root)`。`sheet` 返回 `{ root, open, close, destroy }`；`el(tag, className, attrs)` 才直接返回 DOM 节点。UI 工厂不返回 Vue 组件，也不会自动把片段插入页面。
 :::
 
 ### TypeScript 类型声明（sdk.d.ts）
 
-主仓库 `plugins/_sdk/sdk.d.ts` 提供市场 SDK 的完整 TypeScript 类型声明（约 290 行），覆盖 `MarketContext`（context 全部成员签名）、`MarketAppDefinition`（`window.ClassIntraMarket.define` 的应用定义）、`AppManifest`、`ApiClient`、`RealtimeChannel`、`ModalOptions` 等。TypeScript 项目引用后可获得 IDE 补全与编译期检查：
+独立 `classintra-devkit` 分发权威类型，不需要克隆主仓。开发项目安装团队提供的 devkit 后，使用类型入口：
 
 ```typescript
 // 方式一：类型导入（推荐）
-import type { MarketContext } from '../../plugins/_sdk/sdk.d.ts';
+import type { MarketContext, SdkRequestError } from 'classintra-devkit/sdk';
 ```
 
-```json
-// 方式二：加入 tsconfig.json 的 include / files
-{ "include": ["src", "../plugins/_sdk/sdk.d.ts"] }
+```bash
+# 仅有全局 CLI 或需要离线引用时，导出到自己的项目
+classintra-devkit sdk types --write ./sdk.d.ts
+classintra-devkit sdk docs --write ./author-guide.md
 ```
 
 纯 JS 项目也可以用 JSDoc 取得同等提示：
 
 ```javascript
-/** @param {import('../../plugins/_sdk/sdk').MarketContext} context */
-export function mount(container, context) { /* ... */ }
+/** @param {HTMLElement} container @param {import('../sdk').MarketContext} context */
+function mount(container, context) {
+  var button = context.ui.button({ label: '继续' });
+  container.appendChild(button.root);
+  context.app.onDestroy(button.destroy);
+}
 ```
 
 ::: tip 仅是开发期辅助
-`.d.ts` 不参与运行时——SDK 本体仍是纯 ES5 直出 JS，引用类型声明不引入任何构建步骤。
+`.d.ts` 不参与运行时；SDK 由宿主注入。全局安装 CLI 不会自动让编辑器解析 `classintra-devkit/sdk`，此时请使用导出后的相对路径。导出默认保护已有文件，明确覆盖时加 `--force`。旧 `plugins/_sdk/sdk.d.ts` 路径仅供已有主仓引用兼容。
 :::
+
+插件后端类型入口为 `classintra-devkit/backend`，描述宿主的错误、短时票据、媒体中转和出站请求。运行时仍引用宿主 `plugins/_sdk/backend/`，不能把类型入口当成可执行包；票据 `verify()` 在有效期内可重复校验，不会消费票据。
 
 ### `context.app`
 
 | 成员 | 签名 | 说明 |
 |---|---|---|
-| `appName` | `string` | 当前应用名（等于 manifest 的 `name`） |
-| `onDestroy` | `(fn) => void` | 注册卸载回调，按注册**逆序**执行 |
-| `getConfig` | `() => Promise<object>` | 读取应用配置（服务端存储） |
-| `setConfig` | `(patch) => Promise<object>` | 合并写入应用配置 |
+| `name` / `version` | `string` | 应用名和应用版本；顶层 `context.appName` 仍可用 |
+| `manifest` / `config` | 运行时声明 | 当前应用 manifest 和其中的配置声明；不要把配置 schema 当成已保存的秘密值 |
+| `onDestroy` | `(fn) => stop` | 注册卸载回调，按注册逆序执行；stop 只撤销登记 |
+| `onPause` / `onResume` | `(fn) => stop` | 浏览器页面进入后台/返回前台，不等同于每一次同页路由切换 |
+| `onShare` | `(fn) => stop` | 接收目标应用的 `{ title, text, url, from }` |
+| `assetUrl` | `(relativePath) => string` | 包内资源地址，编码文件名并拒绝目录穿越和外部 URL |
+| `log` / `warn` / `error` | `(...args) => void` | 统一应用前缀日志 |
 
 ```javascript
 var off = context.app.onDestroy(function () {
@@ -72,14 +82,24 @@ var off = context.app.onDestroy(function () {
 
 `onDestroy` 是**唯一的回收入口**。宿主不保证在其他时机清理你的资源。
 
+当前接口没有 `app.getConfig/setConfig`。需要跟账号保存业务配置时使用 `data.store`；管理员安装配置使用市场的配置管理流程。
+
 ### `context.data`
 
 | 成员 | 签名 | 说明 |
 |---|---|---|
-| `get` | `(url, params?) => Promise<data>` | HTTP GET，已带鉴权与错误归一 |
-| `post` | `(url, body?) => Promise<data>` | HTTP POST，JSON body |
+| `request<T>` | `(options) => Promise<T>` | 新的可选入口，解包 `{ code: 200, data }`，统一错误、超时、取消和销毁处理 |
+| `get` | `(url, config?) => Promise<response>` | 原始 axios 响应，查询参数放 `config.params` |
+| `post/put/patch` | `(url, body?, config?) => Promise<response>` | 保留原始 HTTP 返回值 |
+| `delete` | `(url, config?) => Promise<response>` | 保留原始 HTTP 返回值 |
 | `realtime` | `object` | 实时通道，见下 |
 | `storage` | `object` | 命名空间存储，见下 |
+| `store` | `object` | 按应用和当前账号保存的服务端 KV 与文件 |
+| `channels` | `object` | 多人房间的加入、订阅和定向发布 |
+
+HTTP 地址相对 `/api`，例如 `/my-app/items`，不要重复写成 `/api/my-app/items`。旧方法的业务数据通常位于 `response.data.data`；`request/store/channels` 已解包。`request` 是 SDK v1 的后续追加能力，兼容旧宿主时先检查方法是否存在。 宿主版本与逐方法探测用 `context.host`：`version`（宿主 semver）/ `atLeast(min)`（未知宿主恒 false）/ `supports('data.request')`（方法存在性）。整包声明最低宿主用 manifest 可选字段 `minHostVersion`（semver，宿主过低时安装/预览直接拒绝）。逐方法引入版本矩阵见 devkit 包内 `COMPAT.md`。
+
+`request({ url, method, data, params, timeout, signal })` 默认超时 10000 毫秒。错误含 `code/status/message/details/retryable/retryAfterMs`。`code` 优先保留服务端 `error_code`；取消、销毁、切换账号分别返回 `SDK_CANCELLED/SDK_DISPOSED/SDK_ACCOUNT_CHANGED`。`retryable` 只是恢复提示，SDK 不会据此循环重发业务写入。取消无法撤销服务端已经完成的操作。
 
 #### `context.data.realtime`
 
@@ -89,11 +109,11 @@ var off = context.app.onDestroy(function () {
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
-| `connect` | `() => void` | 注册当前用户的实时通道 |
-| `disconnect` | `() => void` | 注销实时通道 |
 | `subscribe` | `(event, handler) => function` | 订阅事件，返回取消函数 |
 | `publish` | `(event, payload, appName) => Promise` | 发布扩展事件 |
 | `isReady` | `() => boolean` | 连接状态 |
+
+连接由宿主管理，应用负责自己的订阅；不要为关闭应用而断开共享连接。SDK 会在当前 context 销毁时释放其订阅，同一应用的小组件与页面各自清理。
 
 ```javascript
 var stop = context.data.realtime.subscribe('my-app.updated', function (payload) {
@@ -125,9 +145,10 @@ stop();
 | 方法 | 签名 | 说明 |
 |---|---|---|
 | `get` | `(key, fallback?) => any` | 读取 |
-| `set` | `(key, value) => void` | 写入（自动 JSON 序列化） |
-| `remove` | `(key) => void` | 删除 |
+| `set` | `(key, value) => boolean` | 写入；失败时返回 false，不能显示成保存成功 |
+| `remove` | `(key) => boolean` | 删除 |
 | `keys` | `() => string[]` | 列出本应用全部键 |
+| `clear` | `() => number` | 清空本应用键，返回处理数量 |
 
 ```javascript
 context.data.storage.set('settings', { theme: 'auto' });
@@ -136,30 +157,33 @@ var cfg = context.data.storage.get('settings', {});
 
 若必须直接用 `localStorage`，键名前缀**必须**是 `ci:app:<name>:`。
 
+本机缓存不自动按用户隔离，敏感草稿应使用 `data.store`，或显式在缓存键中包含账号。`store.get` 只在键不存在时返回 null；未安装、停用、响应损坏和网络错误会 reject。`store.keys()` 返回 `{ key, updatedAt }[]`。文件 URL 用 `getBlobUrl` 获取，用完可 `releaseBlobUrl`，销毁时自动兜底释放。
+
+`channels.join/leave/publish/subscribe/members/nameOf` 面向房间。房间名限 1–40 位字母、数字、`_ . : -`，非法名称不会被静默清洗成另一个房间；`members` 返回 `{ channel, count }`。服务重启或连接恢复后应重新 join。
+
 ### `context.ui`
 
-全部返回 `HTMLElement`。
+常用工厂返回 UI 片段，只有 `.root` 可以插入 DOM。`destroy()` 解绑片段监听器并移除根节点。
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
-| `toast` | `(message, options?) => void` | 轻提示，自动消失 |
-| `modal` | `(options) => object` | 模态框，返回 `{ el, close, onClose }` |
-| `sheet` | `(options) => object` | 底部抽屉，返回结构同 `modal` |
+| `button/card/list/badge` 等 | `(options) => fragment` | `{ root, update, destroy }` |
+| `toast` | `({ text, variant? }) => fragment` | 提示片段，需挂入应用 DOM，不会自动显示或消失 |
+| `navbar` | `(options) => fragment` | 应用内部导航栏，update 回调处理标题/副标题 |
+| `sheet` | `(options) => sheet` | `{ root, open, close, destroy }`，调用 open 显示 |
+| `el` | `(tag, className?, attrs?) => HTMLElement` | 底层 DOM 创建 |
+| `hostNavbar` | `setTitle/setStatus/setActions/clear` | 注入宿主导航栏，custom 导航模式下不可见 |
 
 ```javascript
-context.ui.toast('已保存');
+var feedback = context.ui.toast({ text: '已保存', variant: 'success' });
+container.appendChild(feedback.root);
+context.app.onDestroy(feedback.destroy);
 
-var m = context.ui.modal({
-  title: '确认删除',
-  content: '删除后不可恢复。',
-  actions: [
-    { label: '取消', style: 'plain', onClick: function () { m.close(); } },
-    { label: '删除', style: 'destructive', onClick: function () { doDelete(); m.close(); } }
-  ]
-});
+// 需要确认结果时使用系统模态接口，返回 Promise<boolean>。
+context.system.toast.confirm({ title: '确认删除', message: '删除后不可恢复。' });
 ```
 
-`options.actions[].style` 取值：`default` / `plain` / `destructive`。
+当前没有 `context.ui.modal`。抽屉动作使用 `variant: 'plain' | 'destructive'`，不要把其他模态框的属性复制到 UI fragment。
 
 样式已由 AppShell 注入的令牌控制，**不要**给返回的元素覆盖颜色或圆角。
 
@@ -169,9 +193,9 @@ var m = context.ui.modal({
 |---|---|---|
 | `notify` | `(title, body) => Promise` | `system.notification` |
 | `clipboard.write` | `(text) => Promise` | `system.clipboard` |
-| `clipboard.read` | `() => Promise<string>` | `system.clipboard` |
+| `clipboard.read` | `() => Promise<{ text, method }>` | `system.clipboard.read` |
 | `share` | `(data) => Promise` | `system.share` |
-| `navigate` | `(path) => void` | `system.navigate` |
+| `navigate` | `(location) => Promise` | `system.navigate` |
 
 `clipboard.read` 在部分浏览器需要用户手势触发，可能被拒绝。
 
@@ -182,8 +206,11 @@ var m = context.ui.modal({
 | `info` | `() => object` | `device.info` | 返回 `{ platform, viewport, dpr, ua }` |
 | `filePicker` | `(options?) => Promise<File[]>` | `device.filePicker` | 文件选择 |
 | `camera` | `(options?) => Promise<Blob>` | `device.camera` | 拍照 |
+| `recordAudio` | `(options?) => Promise<{ blob, duration, mimeType }>` | `device.microphone` | duration 为毫秒 |
+| `recordVideo` | `(options?) => Promise<{ blob, duration, mimeType, hasAudio }>` | 相机及可选麦克风 | 自带录制界面 |
 
 `filePicker` 的 `options.accept` 为 MIME 或扩展名列表。
+取消或 context 销毁时文件选择 resolve 空数组；媒体操作取消、拒绝或销毁时 reject，并释放 SDK 获得的采集资源。真机与 HTTPS 权限仍需实际验收。
 
 ### `context.theme`
 
@@ -236,11 +263,11 @@ window.ClassIntraMarket.define({
     context.app.onDestroy(function () { window.removeEventListener('resize', onResize); });
     context.app.onDestroy(function () { clearInterval(timer); });
     context.app.onDestroy(function () {
-      root.parentNode && root.parentNode.removeChild(root);
+      if (root.parentNode) root.parentNode.removeChild(root);
     });
   },
   unmount: function (container) {
-    container.replaceChildren();
+    container.innerHTML = '';
   }
 });
 ```
@@ -946,7 +973,7 @@ export default {
       var cached = store.get('my-app:items', []);
       if (cached.length) context.commit('SET_ITEMS', cached);
 
-      return api.get('/api/my-app/items').then(function(res) {
+      return api.get('/my-app/items').then(function(res) {
         if (res.data.code === 200) {
           context.commit('SET_ITEMS', res.data.data.items);
           bus.emit('my-app:loaded', res.data.data.items);

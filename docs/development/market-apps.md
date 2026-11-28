@@ -89,6 +89,15 @@ ClassIntra 采**开放模型**——不设沙箱，不拦截能力调用。但�
 
 ## 提交前预检与静态审查
 
+外部作者先使用独立 devkit 检查目录包：
+
+```bash
+classintra-devkit check ./work/my-app --json
+classintra-devkit pack ./work/my-app --write ./market/index.json --json
+```
+
+`pack` 生成清单与哈希，不负责把源码复制到市场源。最终应用文件仍需按 `apps/<name>/` 放置。下面的 `scripts/` 命令属于主仓维护者工具；它们不是外部作者的前置依赖。
+
 装前预检与静态审查是发布前的两道闸：
 
 ```bash
@@ -142,6 +151,8 @@ node scripts/market-review.mjs market-apps/gomoku --json
 
 ## 本地开发与双仓同步
 
+本节面向同时维护主仓与官方市场源的贡献者。外部作者可以在自己的工作目录开发，将目录包交由市场维护者审核；无需运行同步脚本，也无需写入主仓的运行时安装目录。
+
 market-apps 前端是**直出型**：服务器从 `/market-static/<name>/` 以 no-cache 头直接下发源码文件，**没有构建步骤**——保存后刷新浏览器即生效。因此本地开发循环非常短：
 
 ```bash
@@ -168,12 +179,12 @@ window.ClassIntraMarket.define({
     container.textContent = 'Hello ClassIntra';
   },
   unmount: function(container) {
-    container.replaceChildren();
+    container.innerHTML = '';
   }
 });
 ```
 
-`context` 按能力域分层（`app` / `data` / `ui` / `system` / `device` / `theme` / `router`），完整签名见 [SDK 参考 § 运行时 context](./sdk#运行时-context)。
+`context` 按七个命名空间分层（`app/data/ui/system/device/theme/compat`），路由操作属于 `system`，完整签名见 [SDK 参考 § 运行时 context](./sdk#运行时-context)。
 
 应用必须实现可重复挂载和可安全卸载。所有监听器、定时器与实时订阅**必须**在 `context.app.onDestroy` 中回收——卸载后的残留会直接表现为界面卡顿。
 

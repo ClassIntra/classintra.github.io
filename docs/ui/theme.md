@@ -481,6 +481,29 @@ engine.setDynamicColor('#FF9800');
 engine.setTheme('material-you-dark');
 ```
 
+## 2.0 内置壁纸与交互约定
+
+### 内置壁纸
+
+`client/src/utils/wallpaper-bg.js` 的 `WALLPAPER_PRESETS` 是设置页「内置」壁纸的唯一数据源，与 `WALLPAPER_MAP` 同源：
+
+| ID | 名称 | 资源 |
+|----|------|------|
+| `aurora` | 极光夜（新用户默认） | `/resources/public/wallpaper/aurora-night.png` |
+| `seashore` | 海面 | `/resources/public/wallpaper/ocean-dawn.png` |
+| `forest` | 晨雾林 | `/resources/public/wallpaper/misty-forest.png` |
+| `dunes` | 沙丘 | `/resources/public/wallpaper/dune-gold.png` |
+
+四张壁纸由本项目用 SVG 程序化绘制后栅格化生成，无第三方照片、字体或品牌素材，版权归属清晰（登记见主仓 `NOTICE.md`）。老壁纸 ID（`default` / `ocean` / `sky` / `night` / `dawn` / `arctic`）仍可解析，已保存的用户选择不受影响。
+
+### 反馈与微交互
+
+- **不绘制焦点轮廓**：鼠标、触摸与键盘都不画 focus ring；焦点行为（Tab、程序 focus、弹层焦点圈禁）本身不变。
+- **触控目标 ≥44px**：分段控件、市场管理按钮等均按此标准；输入框字号 ≥16px，避免 iOS Safari 聚焦时整页放大。
+- **动效令牌**：发送键轻弹、收藏心跳、toast 进度条等短动效只改 `transform` / `opacity`，时长与曲线来自 `--duration-*` / `--ease-*`；`prefers-reduced-motion` 下全部停用。
+- **toast 生命周期**：普通提示 4 秒并带底边进度线；带「查看」动作的提示常驻直到用户操作，符合 Material 3 对 actionable snackbar 的要求。
+- **圆角**：全部从 `--radius-*` 令牌派生；非标准档位用 `calc(var(--radius-*) ± Npx)` 表达，既守规范又不破坏既有观感。
+
 ## 相关文档
 
 - [UI & 主题](./)：三大支柱总览
